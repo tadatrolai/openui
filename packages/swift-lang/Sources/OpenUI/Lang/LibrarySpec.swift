@@ -88,15 +88,16 @@ enum LibrarySpec {
         let description: String
         let params: [OpenUIProp]
         let returns: OpenUIPropType?
-        /// A function's result may be null (zod `.nullable()`): the signature prints the type alone.
+        /// A function's result may be null (zod `.nullable()`): the signature adds `| null`.
         var nullable = false
     }
 
     /// The `components`-style entry of a function or action: `{signature, description}`
-    /// (lang-core `schemaSignature`: `Percent(part: number, total: number) → number`).
+    /// (lang-core `schemaSignature`: `Percent(part: number, total: number) → number`, `→ number | null`
+    /// for a nullable result).
     static func callEntry(_ c: CallSpec) -> PropValue {
         var text = "\(c.name)(\(c.params.map(field).joined(separator: ", ")))"
-        if let returns = c.returns { text += " \u{2192} " + typeText(returns) }
+        if let returns = c.returns { text += " \u{2192} " + (c.nullable ? orNull(typeText(returns)) : typeText(returns)) }
         return .record([("signature", .string(text)), ("description", .string(c.description))])
     }
 
@@ -225,10 +226,36 @@ enum LibrarySpec {
     }
 
     /// `name: type` or `name?: type` (a prop with a default is optional, as zod `.default()`),
-    /// `$binding<type>` for a bindable one.
+    /// `$binding<type>` for a bindable one, and the default as JSON after it: `cabin?: "a" | "b" = "a"`.
     static func field(_ p: OpenUIProp) -> String {
         let type = p.isBindable ? "$binding<\(typeText(p.type))>" : typeText(p.type)
-        return "\(p.name)\(p.isOptionalInSignature ? "?" : ""): \(type)"
+        let dflt = p.defaultValue.map { " = " + $0.jsonString } ?? ""
+        return "\(p.name)\(p.isOptionalInSignature ? "?" : ""): \(type)\(dflt)"
+    }
+
+    /// `type | null` (lang-core prints a nullable type so), unless the type is `any` or ends in `null`.
+    static func orNull(_ type: String) -> String {
+        type == "any" || type == "null" || type.hasSuffix(" | null") ? type : type + " | null"
+    }
+
+    /// `a | b` outside quotes and brackets (lang-core `hasTopLevelUnion`): an array of it needs
+    /// parentheses, `(a | b)[]`.
+    static func hasTopLevelUnion(_ type: String) -> Bool {
+        var depth = 0, quoted = false, escaped = false
+        for ch in type {
+            if quoted {
+                if escaped { escaped = false } else if ch == "\\" { escaped = true } else if ch == "\"" { quoted = false }
+                continue
+            }
+            switch ch {
+            case "\"": quoted = true
+            case "(", "{", "[", "<": depth += 1
+            case ")", "}", "]", ">": depth -= 1
+            case "|" where depth == 0: return true
+            default: break
+            }
+        }
+        return false
     }
 
     static func typeText(_ type: OpenUIPropType) -> String {
@@ -242,13 +269,13 @@ enum LibrarySpec {
         case .literal(let value): return value.stringValue.map { "\"\($0)\"" } ?? value.jsonString
         case .component(let names): return names.joined(separator: " | ")
         case .array(let item):
-            // lang-core: a union item is parenthesized (`(a | b)[]`, `(a | b)[][]`); a component
-            // union is a zod union of refs.
+            // lang-core: a union item is parenthesized (`(a | b)[]`, `(a | b)[][]`, `(Node)[]` for a
+            // named union), as is any item with a top-level `|` (an enum: `("a" | "b")[]`); a
+            // component union is a zod union of refs.
             let inner = typeText(item)
             switch item {
             case .union, .named(_, .union): return "(\(inner))[]"
-            case .component(let names) where names.count > 1: return "(\(inner))[]"
-            default: return inner + "[]"
+            default: return hasTopLevelUnion(inner) ? "(\(inner))[]" : inner + "[]"
             }
         case .union(let types): return types.map(typeText).joined(separator: " | ")
         case .record(let value): return "Record<string, \(typeText(value))>"

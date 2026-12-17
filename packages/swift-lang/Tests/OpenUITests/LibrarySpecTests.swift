@@ -142,7 +142,7 @@ struct MakeLeg {
 
     /// An object type prints inline; a component type is a ref.
     @Test func objectAndComponentTypes() {
-        #expect(LibrarySpec.typeText([Stop].openUIPropType) == "{city: string, days?: number}[]")
+        #expect(LibrarySpec.typeText([Stop].openUIPropType) == "{city: string, days?: number = 1}[]")
         #expect(LibrarySpec.typeText(Leg.openUIPropType) == "Leg")
     }
 
@@ -266,10 +266,10 @@ struct MakeLeg {
 
     /// A union case holding a union adds its cases in its place, in the prompt and the schema.
     @Test func unionOfUnionsIsFlat() throws {
-        #expect(LibrarySpec.typeText(Waypoint.openUIPropType) == "{city: string, days?: number} | string | Leg | number")
+        #expect(LibrarySpec.typeText(Waypoint.openUIPropType) == "{city: string, days?: number = 1} | string | Leg | number")
         let spec = try Self.spec(OpenUILibrary(root: Route.self, components: [Route.self, Leg.self]))
         #expect(spec[key: "components"]?[key: "Route"]?[key: "signature"]?.stringValue
-                == "Route(stops: ({city: string, days?: number} | string | Leg | number)[])")
+                == "Route(stops: ({city: string, days?: number = 1} | string | Leg | number)[])")
         let items = spec[key: "schema"]?[key: "$defs"]?[key: "Route"]?[key: "properties"]?[key: "stops"]?[key: "items"]
         #expect(items?[key: "anyOf"]?.arrayValue?.count == 4)
     }
