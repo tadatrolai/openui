@@ -71,7 +71,7 @@ class SpecSchemaTest {
             OpenUIProp.of("columns", OpenUIPropType.ArrayOf(col), default = OpenUIArray(emptyList())),
             OpenUIProp.of("data", OpenUIPropType.ArrayOf(row), required = true),
         )) {}
-        assertEquals("Grid(columns?: {type: \"text\" | \"number\", key?: string}[], data: {id: string, values: (string | number)[]}[])", signature(c))
+        assertEquals("Grid(columns?: {type: \"text\" | \"number\", key?: string = \"default\"}[] = [], data: {id: string, values: (string | number)[]}[])", signature(c))
     }
 
     @Test

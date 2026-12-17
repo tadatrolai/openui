@@ -20,7 +20,7 @@
   },
   "functions": {
     "Pick": {
-      "signature": "Pick(in: string, limit?: number, key: string) → string | number",
+      "signature": "Pick(in: string, limit?: number, key: string) → string | number | null",
       "description": "Picks."
     },
     "Stats": {
@@ -32,7 +32,7 @@
       "description": "Where."
     },
     "Half": {
-      "signature": "Half(x: number) → number",
+      "signature": "Half(x: number) → number | null",
       "description": "Halves."
     }
   },

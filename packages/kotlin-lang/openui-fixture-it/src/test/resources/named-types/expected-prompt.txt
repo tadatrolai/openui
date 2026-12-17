@@ -30,6 +30,11 @@ Text(text: string | Icon[], color?: Color) — Text or children.
 Icon(name: string) — An icon.
 Input(name: string, value?: $binding<string | number>) — An input.
 
+### Types
+Node = Text | Icon
+Color = "red" | "dark-green"
+Point = {x: number, y: number}
+
 ## Built-in Functions
 
 Data functions prefixed with `@` to distinguish from components. These are the ONLY functions available — do NOT invent new ones.
@@ -49,10 +54,10 @@ Use @-prefixed built-in functions (@Count, @Sum, @Avg, @Min, @Max, @Round) on Qu
 @Floor(number: number | number[]) → number | number[] — Round down to nearest integer
 @Ceil(number: number | number[]) → number | number[] — Round up to nearest integer
 @Each(array: any[], varName: string, template: any) — Evaluate template for each element. varName is the loop variable — use it ONLY inside the template expression (inline). Do NOT create a separate statement for the template.
-@Pick(in: string, limit?: number, key: string) → string | number — Picks.
+@Pick(in: string, limit?: number, key: string) → string | number | null — Picks.
 @Stats(values: number[]) → Record<string, number> — Stats.
 @Where(id: string) → {x: number, y?: number} — Where.
-@Half(x: number) → number — Halves.
+@Half(x: number) → number | null — Halves.
 
 Builtins compose — output of one is input to the next:
 `@Count(@Filter(data.rows, "field", "==", "val"))` for KPIs/chart values, `@Round(@Avg(data.rows.score), 1)`, `@Each(data.rows, "item", Comp(item.field))` for per-item rendering.
